@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
+project(audio)
+
 set(ENABLE_SAMPLE_PROGRAMS OFF CACHE BOOL "")
 
 message(STATUS ">>>CMAKE_SYSTEM_PROCESSOR=${CMAKE_SYSTEM_PROCESSOR}")
@@ -16,13 +18,11 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN 1)
 set(CMAKE_EXPORT_COMPILE_COMMANDS 1)
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
-set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13.0" CACHE STRING "Minimum OS X deployment version") 
+set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13.0" CACHE STRING "Minimum OS X deployment version")
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-
-
-project(audio)
 
 set(ENABLE_SAMPLE_PROGRAMS OFF CACHE BOOL "")
 
@@ -208,7 +208,6 @@ if(BUILD_WEBM_DLL)
     add_library(${WEBMDLL} SHARED
         "src/webm_muxer.cc" "src/webvtt/vttreader.cc" "src/webvtt/webvttparser.cc"
         "src/sample_muxer_metadata.cc")
-
     target_include_directories(${WEBMDLL} PRIVATE libwebm src)
     target_link_libraries(${WEBMDLL} PRIVATE webm)
   endif()

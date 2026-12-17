@@ -35,4 +35,4 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
-include(${CMAKE_CURRENT_LIST_DIR}/../out/arm64/conan_toolchain.cmake) 
+include(${CMAKE_CURRENT_LIST_DIR}/../out/arm64/conan_toolchain.cmake)

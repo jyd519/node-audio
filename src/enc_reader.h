@@ -1,6 +1,7 @@
 #ifndef _ENC_READER_H_
 #define _ENC_READER_H_
 
+#include <limits.h>
 #include <string>
 #include <assert.h>
 
@@ -73,7 +74,9 @@ public:
 
   int read(uint8_t *data, size_t size) override {
     if (_reader) {
-      return (int)enc_reader_read(_reader, data, size);
+      int req = size > (size_t)INT_MAX ? INT_MAX : (int)size;
+      int n = enc_reader_read(_reader, data, req);
+      return n < 0 ? AVERROR(EIO) : n;
     }
     return AVERROR(EIO);
   }
@@ -86,7 +89,7 @@ public:
       return enc_reader_file_size(_reader);
     }
 
-    int rc = enc_reader_seek(_reader, offset, whence);
+    int rc = enc_reader_seek(_reader, offset, whence & ~AVSEEK_FORCE);
     if (rc == 1) {
       return enc_reader_tell(_reader);
     }

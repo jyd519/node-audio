@@ -17,15 +17,22 @@ enc_reader_ctx *enc_reader_new();
 // returns 1 on success, 0 on error.
 int enc_reader_open(enc_reader_ctx *ctx, const char *filename, const char *password);
 
-// Get the tags from the encrypted file.
+// Get the tags (v1) or metadata (v2) from the encrypted file.
+// Returns NULL if absent / empty.
 const char* enc_reader_get_tags(enc_reader_ctx *ctx);
+
+// Get the byte length of tags (v1) or metadata (v2).
+size_t enc_reader_get_metadata_len(enc_reader_ctx *ctx);
+
+// Get the format version of the opened encrypted file (1 or 2), or 0 if invalid.
+int enc_reader_version(enc_reader_ctx *ctx);
 
 // Get File size
 int64_t enc_reader_file_size(enc_reader_ctx *ctx);
 
 /*
- * Seek to a specific position in the output stream.
- * Returns 0 on success, -1 on error.
+ * Seek to a specific position in the plaintext stream.
+ * Returns 1 on success, 0 or -1 on error.
  */
 int enc_reader_seek(enc_reader_ctx *ctx, int64_t offset, int whence);
 
