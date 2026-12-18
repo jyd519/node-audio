@@ -30,7 +30,9 @@ linux-x64:
 		FFMPEG_ROOT="$(FFMPEG_AMD64)" \
 								PKG_CONFIG_PATH="$(FFMPEG_AMD64)/lib/pkgconfig:." \
 								cmake-js -O "out/amd64" -B Release --CDCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake \
-								--CDENABLE_FFMPEG=ON --CDCMAKE_POLICY_DEFAULT_CMP0091=NEW --CDCMAKE_BUILD_TYPE=Release
+								--CDENABLE_FFMPEG=ON --CDCMAKE_POLICY_DEFAULT_CMP0091=NEW --CDCMAKE_BUILD_TYPE=Release --target audio
+							cmake-js build -O out/amd64 --target webmdll
+
 
 
 linux-arm64:
@@ -42,7 +44,8 @@ linux-arm64:
 							--CDCMAKE_LIBRARY_ARCHITECTURE=aarch64-linux-gnu \
 							--CDCMAKE_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu \
 							-a arm64 -O ./out/arm64
-							cmake-js build -a arm64 -O out/arm64
+							cmake-js build -a arm64 -O out/arm64 --target audio
+							cmake-js build -a arm64 -O out/arm64 --target webmdll
 
 
 linux-loong64:
