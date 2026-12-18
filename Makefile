@@ -1,15 +1,22 @@
-.PHONY: clean build linux-arm64 linux-x64 linux-amd64 linux-loong64 libwebm x64
+.PHONY: clean build deploy linux-arm64 linux-x64 linux-amd64 linux-loong64 libwebm x64 win-x86 win-x64 win-x86-noffmpeg win-x64-noffmpeg win-noffmpeg win-all win-build win-deploy
 
-UNAME := $(shell uname)
-
-ifeq ($(UNAME), Linux)
-	OS = linux
-	buildtarget=linux-x64 linux-arm64 # linux-loong64
-	deploytarget=linux-deploy
+ifeq ($(OS), Windows_NT)
+  HOST_OS = windows
+  buildtarget = win-x86 win-x64
+  deploytarget = win-deploy
 else
-	OS = mac
-	buildtarget=mac-x64 mac-arm64
-	deploytarget=mac-deploy
+  UNAME := $(shell uname)
+  ifeq ($(UNAME), Linux)
+    HOST_OS = linux
+    OS = linux
+    buildtarget = linux-x64 linux-arm64 # linux-loong64
+    deploytarget = linux-deploy
+  else
+    HOST_OS = mac
+    OS = mac
+    buildtarget = mac-x64 mac-arm64
+    deploytarget = mac-deploy
+  endif
 endif
 
 ARM64FLAGS=CC=aarch64-linux-gnu-gcc CXX=aarch64-linux-gnu-g++
@@ -17,6 +24,36 @@ LA64FLAGS=CC=loongarch64-linux-gnu-gcc CXX=loongarch64-linux-gnu-g++
 
 FFMPEG_AMD64?=/opt/ffmpeg-n6.1-latest-linux64-lgpl-shared-6.1
 FFMPEG_ARM64?=/opt/ffmpeg-n6.1-latest-linuxarm64-lgpl-shared-6.1
+
+ifeq ($(HOST_OS), windows)
+  ifdef FFMPEG_X86
+    ifndef FFMPEG_WIN32
+      FFMPEG_WIN32 := $(FFMPEG_X86)
+    endif
+  endif
+  ifdef FFMPEG_X64
+    ifndef FFMPEG_WIN64
+      FFMPEG_WIN64 := $(FFMPEG_X64)
+    endif
+  endif
+  ifdef FFMPEG_ROOT
+    ifndef FFMPEG_WIN32
+      FFMPEG_WIN32 := $(FFMPEG_ROOT)
+    endif
+    ifndef FFMPEG_WIN64
+      FFMPEG_WIN64 := $(FFMPEG_ROOT)
+    endif
+  endif
+  FFMPEG_WIN32 ?= C:\dev\cpp\FFmpeg\out\ffbuild
+  FFMPEG_WIN64 ?= C:\dev\cpp\FFmpeg\out\ffbuild64
+  FFMPEG_WIN32 := $(patsubst %/,%,$(patsubst %\,%,$(FFMPEG_WIN32)))
+  FFMPEG_WIN64 := $(patsubst %/,%,$(patsubst %\,%,$(FFMPEG_WIN64)))
+
+  ELECTRON_MIRROR ?= https://electronjs.org/headers
+  export ELECTRON_MIRROR
+  ELECTRON_VERSION ?= 20.3.12
+  ENABLE_FFMPEG ?= ON
+endif
 
 
 build: $(buildtarget)
@@ -106,9 +143,44 @@ linux-deploy:
 	scp -r ./linux-arm64  root@172.16.21.222:/var/ata/joytest/DEV/
 	# scp -r ./linux-loong64  root@172.16.21.222:/var/ata/joytest/DEV/
 
+define win_build_rule
+	conan install -of "$(1)" --build=missing -s compiler.runtime=static -s build_type=Release -s arch=$(2) .
+	cmake-js configure --runtime=electron -v $(ELECTRON_VERSION) -a $(3) -O "$(1)" --CDCMAKE_TOOLCHAIN_FILE=conan_toolchain.cmake --CDENABLE_FFMPEG=$(4) --CDFFMPEG_ROOT="$(5)"
+	cmake --build "$(1)" --config Release
+endef
+
+win-x86: export FFMPEG_ROOT := $(FFMPEG_WIN32)
+win-x86:
+	$(call win_build_rule,out/build32,x86,x86,$(ENABLE_FFMPEG),$(FFMPEG_WIN32))
+
+win-x64: export FFMPEG_ROOT := $(FFMPEG_WIN64)
+win-x64:
+	$(call win_build_rule,out/build64,x86_64,x64,$(ENABLE_FFMPEG),$(FFMPEG_WIN64))
+
+win-x86-noffmpeg:
+	$(call win_build_rule,out/build32,x86,x86,OFF,$(FFMPEG_WIN32))
+
+win-x64-noffmpeg:
+	$(call win_build_rule,out/build64,x86_64,x64,OFF,$(FFMPEG_WIN64))
+
+win-noffmpeg: win-x86-noffmpeg win-x64-noffmpeg
+
+win-all: win-x86 win-x64 win-x86-noffmpeg win-x64-noffmpeg
+
+win-build:
+	cmake --build "out/build32" --config Release
+	cmake --build "out/build64" --config Release
+
+win-deploy:
+	powershell -ExecutionPolicy Bypass -File publish.ps1
+
 clean:
+ifeq ($(HOST_OS), windows)
+	cmake -E rm -rf out/build32 out/build64 build
+else
 	rm -rf libwebm/
 	rm -rf build/
+endif
 
 
 tar:
